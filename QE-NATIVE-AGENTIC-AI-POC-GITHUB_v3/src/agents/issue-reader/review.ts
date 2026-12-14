@@ -27,7 +27,7 @@ const OUTCOME =
   /\b(then|should|must|will|shows?|displayed?|displays?|opens?|visible|error|appears?|redirects?|increases?|decreases?|navigates?|loads?|message|equals?|contains?)\b/i;
 const VAGUE =
   /\b(etc\.?|and so on|properly|correctly|appropriate(?:ly)?|as expected|user[- ]friendly|quickly|fast|works? fine)\b/i;
-const LOGIN = /\b(sign(?:s|ed)?[- ]?in|log(?:s|ged)?[- ]?in|login|password|credentials|registered)\b/i;
+export const LOGIN = /\b(sign(?:s|ed)?[- ]?in|log(?:s|ged)?[- ]?in|login|password|credentials|registered)\b/i;
 const NEGATIVE =
   /\b(error|invalid|fail(?:s|ed|ure)?|not|cannot|can't|locked|empty|incorrect|rejected|denied|blank)\b/i;
 
@@ -120,6 +120,15 @@ export function reviewIssue(body: string): ReviewResult {
         `Sign-in is needed but the test data has no ${missing.join(" or ")}.`,
         "Say where the credential is kept (for example a CI secret). Do not paste real passwords into the issue.",
       );
+    }
+  }
+
+  const username = body.match(/^\s*(?:user\s*name|email)\s*:[ \t]*(.*)$/im)?.[1].trim();
+  if (username !== undefined) {
+    if (!username || /^(?:<.*>|tbd|x{3,}|n\/a)$/i.test(username)) {
+      add("medium", "Test data", "Username is empty or a placeholder.", "Give the test username or email.");
+    } else if (username.includes("@") && !/^\S+@\S+\.\S+$/.test(username)) {
+      add("medium", "Test data", "Username looks like an email but is not a valid address.", "Check the address for typos.");
     }
   }
 

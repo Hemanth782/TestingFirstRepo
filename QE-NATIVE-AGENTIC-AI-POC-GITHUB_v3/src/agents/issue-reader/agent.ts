@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { repoRoot } from "../../config.js";
+import { correctIssueBody, normalizeUrl } from "./fix.js";
 import { COMMENT_MARKER, renderComment, renderReview, reviewIssue, type ReviewResult } from "./review.js";
 
 const execFileAsync = promisify(execFile);
@@ -16,11 +17,18 @@ export interface IssueReaderOptions {
   outDir?: string;
   /** Write the review back to the issue as a comment. Needs GITHUB_TOKEN with issue write access. */
   post?: boolean;
+  /** Edit the issue body with the safe corrections. Needs GITHUB_TOKEN with issue write access. */
+  fix?: boolean;
+  /** Application URL to use when the issue's URL is empty. */
+  url?: string;
 }
 
 export interface IssueReaderResult {
   file: string;
   review: ReviewResult;
+  /** Corrections found in the body. Applied only when `bodyUpdated` is true. */
+  fixes: string[];
+  bodyUpdated: boolean;
   /** What happened to the issue comment. */
   writeBack: "created" | "updated" | "not-needed" | "not-requested";
 }
@@ -57,6 +65,19 @@ export async function runIssueReaderAgent(options: IssueReaderOptions): Promise<
   const comments =
     issue.comments > 0 ? await github<RawComment[]>(`${issue.comments_url}?per_page=100`) : [];
 
+  const url = options.url === undefined ? undefined : normalizeUrl(options.url);
+  if (options.url !== undefined && !url) {
+    throw new Error(`--url "${options.url}" is not an http(s) URL.`);
+  }
+  const correction = correctIssueBody(issue.body ?? "", { url });
+  let bodyUpdated = false;
+  if (options.fix && correction.changes.length > 0) {
+    requireToken("Editing the issue");
+    await github(`/repos/${repo}/issues/${issue.number}`, { method: "PATCH", body: correction.body });
+    issue.body = correction.body;
+    bodyUpdated = true;
+  }
+
   const review = reviewIssue(issue.body ?? "");
 
   const outDir = options.outDir ?? path.join(repoRoot(), "docs", "issues");
@@ -68,7 +89,13 @@ export async function runIssueReaderAgent(options: IssueReaderOptions): Promise<
   if (options.post) {
     writeBack = await postReview(repo, issue.number, review, comments);
   }
-  return { file, review, writeBack };
+  return { file, review, fixes: correction.changes, bodyUpdated, writeBack };
+}
+
+function requireToken(action: string): void {
+  if (!process.env.GITHUB_TOKEN && !process.env.GH_TOKEN) {
+    throw new Error(`${action} needs GITHUB_TOKEN (a token with issue write access).`);
+  }
 }
 
 async function postReview(
@@ -77,9 +104,7 @@ async function postReview(
   review: ReviewResult,
   comments: RawComment[],
 ): Promise<IssueReaderResult["writeBack"]> {
-  if (!process.env.GITHUB_TOKEN && !process.env.GH_TOKEN) {
-    throw new Error("Writing to the issue needs GITHUB_TOKEN (a token with issue write access).");
-  }
+  requireToken("Writing to the issue");
   const existing = comments.find((c) => c.body?.includes(COMMENT_MARKER));
   if (review.findings.length === 0) return "not-needed";
 

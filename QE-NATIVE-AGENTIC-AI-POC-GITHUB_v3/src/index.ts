@@ -29,14 +29,20 @@ try {
   } else if (command === "read-issue") {
     const issue = readOption(rest, "--issue") ?? rest[0];
     if (!issue || issue.startsWith("--")) {
-      throw new Error("Usage: npm run workflow -- read-issue --issue <number-or-url> [--repo owner/name] [--post]");
+      throw new Error("Usage: npm run workflow -- read-issue --issue <number-or-url> [--repo owner/name] [--url <app-url>] [--fix] [--post]");
     }
     const result = await runIssueReaderAgent({
       issue,
       repo: readOption(rest, "--repo"),
+      url: readOption(rest, "--url"),
       post: hasFlag(rest, "--post"),
+      fix: hasFlag(rest, "--fix"),
     });
     console.log(`saved: ${path.relative(process.cwd(), result.file)}`);
+    if (result.fixes.length > 0) {
+      console.log(result.bodyUpdated ? "Corrected in the issue body:" : "Corrections available (run again with --fix to apply):");
+      for (const fix of result.fixes) console.log(`- ${fix}`);
+    }
     console.log(renderReview(result.review));
     console.log(`write-back: ${result.writeBack}`);
   } else if (command === "show") {
@@ -121,7 +127,7 @@ Terminal commands do not call Copilot or Playwright:
   npm run dry-run
   npm run workflow -- run --story demo/stories/swag-labs-login.json --dry-run
   npm run workflow -- show --run <run-id>
-  npm run workflow -- read-issue --issue <number-or-url> [--repo owner/name] [--post]
+  npm run workflow -- read-issue --issue <number-or-url> [--repo owner/name] [--url <app-url>] [--fix] [--post]
   npm run test:smoke
 
 A dry run records every stage and does not call Copilot.

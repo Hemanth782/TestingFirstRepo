@@ -1,0 +1,49 @@
+{
+  "name": "qe-native-agentic-ai-poc-github",
+  "displayName": "QE-Native Agentic AI POC v3 (GitHub Copilot)",
+  "version": "0.3.0",
+  "private": true,
+  "publisher": "qe-native",
+  "description": "QE-Native agent workflow for VS Code. Five agents, one run console, GitHub Copilot as the model, Playwright on Swag Labs.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "vscode": "^1.95.0",
+    "node": ">=20.12"
+  },
+  "categories": ["Testing", "Other"],
+  "activationEvents": ["onCommand:qeNative.openConsole"],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "qeNative.openConsole",
+        "title": "QE: Open Run Console",
+        "category": "QE Native"
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p tsconfig.json",
+    "watch": "tsc -p tsconfig.json --watch",
+    "workflow": "tsx src/index.ts",
+    "stages": "tsx src/index.ts stages",
+    "dry-run": "tsx src/index.ts run --story demo/stories/swag-labs-login.json --dry-run",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.playwright.json",
+    "test:unit": "tsx --test src/adapters/github/issue-body.test.ts src/orchestrator/workflow.test.ts src/agents/issue-reader/review.test.ts",
+    "test": "playwright test",
+    "test:smoke": "playwright test tests/smoke",
+    "test:report": "playwright show-report",
+    "vscode:prepublish": "npm run compile"
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "@types/node": "^22.19.1",
+    "@types/vscode": "^1.95.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

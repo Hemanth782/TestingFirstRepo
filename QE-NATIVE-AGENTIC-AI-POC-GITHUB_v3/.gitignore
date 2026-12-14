@@ -1,0 +1,14 @@
+node_modules/
+dist/
+out/
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/
+blob-report/
+artifacts/runs/**
+!artifacts/runs/.gitkeep
+*.log
+.DS_Store
+Thumbs.db

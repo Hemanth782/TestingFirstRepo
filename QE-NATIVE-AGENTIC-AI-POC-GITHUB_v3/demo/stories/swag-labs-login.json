@@ -1,0 +1,17 @@
+{
+  "id": "SWAG-LOGIN-001",
+  "source": "local-file",
+  "title": "Sign in to Swag Labs",
+  "description": "As a shopper, I want to sign in with my username and password so that I can see the products available to purchase. The demo application is Swag Labs at https://www.saucedemo.com/. The standard shopper is standard_user. The locked-out shopper is locked_out_user. Both use the password secret_sauce.",
+  "acceptanceCriteria": [
+    "When a shopper submits the standard username and password, the inventory page opens and the product list is visible.",
+    "When a locked-out shopper submits a username and password, an error is shown and the inventory page does not open.",
+    "When a shopper submits a username and leaves the password empty, an error is shown and the inventory page does not open.",
+    "When a shopper leaves the username empty and submits a password, an error is shown and the inventory page does not open."
+  ],
+  "application": {
+    "name": "Swag Labs",
+    "baseUrl": "https://www.saucedemo.com",
+    "scenario": "login"
+  }
+}
